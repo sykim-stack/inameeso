@@ -33,7 +33,7 @@ export const products: Product[] = [
 
 export function checkoutUrl(p: Product): string | null {
   if (!p.cafe24ProductNo) return null;
-  return `https://meesomall.co.kr/surl/O/${p.cafe24ProductNo}`;
+  return `https://shop.meesomall.co.kr/surl/O/${p.cafe24ProductNo}`;
 }
 
 export const won = (n: number) => n.toLocaleString("ko-KR") + "원";

@@ -5,22 +5,79 @@ import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, 
 // AES-256-GCM 암호화한 httpOnly 쿠키에만 보관한다 (운영자 브라우저 전용).
 export const TOKEN_COOKIE = "cafe24_tokens";
 export const STATE_COOKIE = "cafe24_oauth_state";
-// 카페24 공식 문서(apidocs.cafe24.com Admin API 인증): scope는 공백 구분.
-// 요청 scope는 앱 등록 권한과 정확히 일치해야 한다 (부분 요청/쉼표 구분은
-// invalid_scope로 code 없이 돌아온다 — 2026-12-25 실확인).
-// 등록 권한(2026-12-25 캡처): 앱 읽기+쓰기, 상품 읽기+쓰기, 상품분류 읽기,
-// 상점 읽기, 주문 읽기, 게시판 읽기+쓰기.
-export const SCOPES = [
-  "mall.read_application",
-  "mall.write_application",
-  "mall.read_product",
-  "mall.write_product",
-  "mall.read_category",
-  "mall.read_store",
-  "mall.read_order",
-  "mall.read_community",
-  "mall.write_community",
-].join(" ");
+export const STEP_COOKIE = "cafe24_oauth_step";
+// 카페24 공식 문서(apidocs.cafe24.com Admin API 인증 + Admin API scope 목록):
+// scope는 공백 구분이고, 아래 9개 이름은 전부 공식 목록에 있다
+// (read/write_application, read/write_product, read_category, read_store,
+// read_order, read/write_community). 공식 예시는 등록 권한의 부분집합
+// (상품·주문·상점 읽기)만 요청하므로 "전부와 정확히 일치"가 조건은 아니다.
+// 그런데도 9개 요청이 invalid_scope로 돌아와서(2026-12-25 실확인),
+// 최소 권한부터 한 단계씩 넓히는 진단 경로를 둔다. 어느 단계에서
+// 처음 실패하는지가 원인(앱 저장/반영, 특정 권한, Client ID 불일치)을 가른다.
+export const SCOPE_STEPS = [
+  { step: 1, label: "상품 읽기만", scopes: ["mall.read_product"] },
+  {
+    step: 2,
+    label: "+ 상품분류·상점 읽기",
+    scopes: ["mall.read_product", "mall.read_category", "mall.read_store"],
+  },
+  {
+    step: 3,
+    label: "+ 주문 읽기",
+    scopes: [
+      "mall.read_product",
+      "mall.read_category",
+      "mall.read_store",
+      "mall.read_order",
+    ],
+  },
+  {
+    step: 4,
+    label: "+ 상품 쓰기",
+    scopes: [
+      "mall.read_product",
+      "mall.write_product",
+      "mall.read_category",
+      "mall.read_store",
+      "mall.read_order",
+    ],
+  },
+  {
+    step: 5,
+    label: "+ 앱 읽기·쓰기",
+    scopes: [
+      "mall.read_application",
+      "mall.write_application",
+      "mall.read_product",
+      "mall.write_product",
+      "mall.read_category",
+      "mall.read_store",
+      "mall.read_order",
+    ],
+  },
+  {
+    step: 6,
+    label: "+ 게시판 읽기·쓰기 (등록 권한 전체)",
+    scopes: [
+      "mall.read_application",
+      "mall.write_application",
+      "mall.read_product",
+      "mall.write_product",
+      "mall.read_category",
+      "mall.read_store",
+      "mall.read_order",
+      "mall.read_community",
+      "mall.write_community",
+    ],
+  },
+] as const;
+
+export function scopeStep(step: number) {
+  return SCOPE_STEPS.find((s) => s.step === step) ?? null;
+}
+
+// 전체 등록 권한 (6단계). 기본 연결은 1단계 최소 권한부터 시작한다.
+export const SCOPES = SCOPE_STEPS[SCOPE_STEPS.length - 1].scopes.join(" ");
 
 export type Cafe24Tokens = {
   accessToken: string;

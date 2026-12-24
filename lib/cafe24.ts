@@ -5,10 +5,22 @@ import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, 
 // AES-256-GCM 암호화한 httpOnly 쿠키에만 보관한다 (운영자 브라우저 전용).
 export const TOKEN_COOKIE = "cafe24_tokens";
 export const STATE_COOKIE = "cafe24_oauth_state";
-// 카페24 scope는 쉼표 구분이다 (공백 구분이면 승인 거부로 code 없이 돌아온다).
-// 앱 설치 권한(read/write_application)은 앱 등록 때 기본 포함이라 함께 요청한다.
-export const SCOPES =
-  "mall.read_application,mall.write_application,mall.read_product,mall.read_category,mall.read_store";
+// 카페24 공식 문서(apidocs.cafe24.com Admin API 인증): scope는 공백 구분.
+// 요청 scope는 앱 등록 권한과 정확히 일치해야 한다 (부분 요청/쉼표 구분은
+// invalid_scope로 code 없이 돌아온다 — 2026-12-25 실확인).
+// 등록 권한(2026-12-25 캡처): 앱 읽기+쓰기, 상품 읽기+쓰기, 상품분류 읽기,
+// 상점 읽기, 주문 읽기, 게시판 읽기+쓰기.
+export const SCOPES = [
+  "mall.read_application",
+  "mall.write_application",
+  "mall.read_product",
+  "mall.write_product",
+  "mall.read_category",
+  "mall.read_store",
+  "mall.read_order",
+  "mall.read_community",
+  "mall.write_community",
+].join(" ");
 
 export type Cafe24Tokens = {
   accessToken: string;

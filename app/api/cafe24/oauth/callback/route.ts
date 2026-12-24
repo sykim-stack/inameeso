@@ -19,14 +19,19 @@ export async function GET(req: NextRequest) {
   const code = req.nextUrl.searchParams.get("code");
   const state = req.nextUrl.searchParams.get("state");
   const savedState = req.cookies.get(STATE_COOKIE)?.value;
-  if (!code || !state || !(verifyState(state, cfg.clientSecret) || state === savedState)) {
+  const stateOk = Boolean(state && (verifyState(state, cfg.clientSecret) || state === savedState));
+  if (!code || !stateOk) {
+    // 카페24가 code 대신 보낸 파라미터 이름과 error 값만 진단에 남긴다 (값 마스킹).
+    const params = [...req.nextUrl.searchParams.keys()];
+    const cafeError = req.nextUrl.searchParams.get("error");
     return NextResponse.json(
       {
-        error: "invalid_oauth_state",
+        error: !code ? "missing_authorization_code" : "invalid_oauth_state",
+        cafe24_error: cafeError ? cafeError.slice(0, 80) : null,
+        params,
         code_present: Boolean(code),
         state_present: Boolean(state),
-        state_len: state?.length ?? 0,
-        state_hex: state ? /^[0-9a-f]+$/.test(state) : false,
+        state_valid: stateOk,
         cookie_present: Boolean(savedState),
       },
       { status: 400 },

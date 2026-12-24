@@ -132,26 +132,24 @@ export const cookieOpts = {
   path: "/",
 };
 
-// 쿠키에 기대지 않는 서명 state. 승인 화면을 다른 브라우저 컨텍스트에서
-// 열어도(인앱 브라우저 등) 콜백에서 검증할 수 있게 한다.
+// 쿠키에 기대지 않는 서명 state. 카페24 공식 예시(random_string, hex)와
+// 같은 결로 짧은 hex만 쓴다 — 점·긴 base64url이 승인 화면을 거치며
+// 변형/절단될 가능성을 없앤다. 형식: 만료초(8hex)+nonce(16hex)+서명(32hex)
 export function signState(secret: string): string {
-  const payload = Buffer.from(JSON.stringify({
-    n: randomBytes(16).toString("base64url"),
-    exp: Date.now() + 10 * 60 * 1000,
-  })).toString("base64url");
-  const sig = createHmac("sha256", key(secret)).update(payload).digest("base64url");
-  return `${payload}.${sig}`;
+  const exp = Math.floor((Date.now() + 10 * 60 * 1000) / 1000)
+    .toString(16).padStart(8, "0");
+  const nonce = randomBytes(8).toString("hex");
+  const body = exp + nonce;
+  const sig = createHmac("sha256", key(secret)).update(body).digest("hex").slice(0, 32);
+  return body + sig;
 }
 
 export function verifyState(state: string | null, secret: string): boolean {
-  if (!state) return false;
-  const [payload, sig] = state.split(".");
-  if (!payload || !sig) return false;
-  const expected = createHmac("sha256", key(secret)).update(payload).digest("base64url");
+  if (!state || !/^[0-9a-f]{56}$/.test(state)) return false;
+  const body = state.slice(0, 24);
+  const sig = state.slice(24);
+  const expected = createHmac("sha256", key(secret)).update(body).digest("hex").slice(0, 32);
   const a = Buffer.from(sig), b = Buffer.from(expected);
   if (a.length !== b.length || !timingSafeEqual(a, b)) return false;
-  try {
-    const j = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { exp?: number };
-    return typeof j.exp === "number" && j.exp > Date.now();
-  } catch { return false; }
+  return parseInt(state.slice(0, 8), 16) * 1000 > Date.now();
 }

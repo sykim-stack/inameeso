@@ -20,7 +20,17 @@ export async function GET(req: NextRequest) {
   const state = req.nextUrl.searchParams.get("state");
   const savedState = req.cookies.get(STATE_COOKIE)?.value;
   if (!code || !state || !(verifyState(state, cfg.clientSecret) || state === savedState)) {
-    return NextResponse.json({ error: "invalid_oauth_state" }, { status: 400 });
+    return NextResponse.json(
+      {
+        error: "invalid_oauth_state",
+        code_present: Boolean(code),
+        state_present: Boolean(state),
+        state_len: state?.length ?? 0,
+        state_hex: state ? /^[0-9a-f]+$/.test(state) : false,
+        cookie_present: Boolean(savedState),
+      },
+      { status: 400 },
+    );
   }
   try {
     const tokens = await exchangeCode(code, req.url);

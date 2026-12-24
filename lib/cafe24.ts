@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from "crypto";
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from "crypto";
 
 // 카페24 OAuth + 상품 읽기 전용 연결.
 // 토큰은 코드/DB/로그에 남기지 않고, Client Secret에서 파생한 키로
@@ -131,3 +131,27 @@ export const cookieOpts = {
   sameSite: "lax" as const,
   path: "/",
 };
+
+// 쿠키에 기대지 않는 서명 state. 승인 화면을 다른 브라우저 컨텍스트에서
+// 열어도(인앱 브라우저 등) 콜백에서 검증할 수 있게 한다.
+export function signState(secret: string): string {
+  const payload = Buffer.from(JSON.stringify({
+    n: randomBytes(16).toString("base64url"),
+    exp: Date.now() + 10 * 60 * 1000,
+  })).toString("base64url");
+  const sig = createHmac("sha256", key(secret)).update(payload).digest("base64url");
+  return `${payload}.${sig}`;
+}
+
+export function verifyState(state: string | null, secret: string): boolean {
+  if (!state) return false;
+  const [payload, sig] = state.split(".");
+  if (!payload || !sig) return false;
+  const expected = createHmac("sha256", key(secret)).update(payload).digest("base64url");
+  const a = Buffer.from(sig), b = Buffer.from(expected);
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return false;
+  try {
+    const j = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { exp?: number };
+    return typeof j.exp === "number" && j.exp > Date.now();
+  } catch { return false; }
+}

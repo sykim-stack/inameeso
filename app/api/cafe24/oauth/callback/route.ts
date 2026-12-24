@@ -6,6 +6,7 @@ import {
   sealTokens,
   STATE_COOKIE,
   TOKEN_COOKIE,
+  verifyState,
 } from "@/lib/cafe24";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +19,7 @@ export async function GET(req: NextRequest) {
   const code = req.nextUrl.searchParams.get("code");
   const state = req.nextUrl.searchParams.get("state");
   const savedState = req.cookies.get(STATE_COOKIE)?.value;
-  if (!code || !state || !savedState || state !== savedState) {
+  if (!code || !state || !(verifyState(state, cfg.clientSecret) || state === savedState)) {
     return NextResponse.json({ error: "invalid_oauth_state" }, { status: 400 });
   }
   try {

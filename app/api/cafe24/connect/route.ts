@@ -1,6 +1,5 @@
-import { randomBytes } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { cafe24Config, cookieOpts, redirectUri, SCOPES, STATE_COOKIE } from "@/lib/cafe24";
+import { cafe24Config, cookieOpts, redirectUri, SCOPES, signState, STATE_COOKIE } from "@/lib/cafe24";
 
 export const dynamic = "force-dynamic";
 
@@ -8,7 +7,7 @@ export const dynamic = "force-dynamic";
 export function GET(req: NextRequest) {
   const cfg = cafe24Config();
   if (!cfg) return NextResponse.json({ error: "cafe24_not_configured" }, { status: 500 });
-  const state = randomBytes(24).toString("base64url");
+  const state = signState(cfg.clientSecret);
   const url = new URL(`https://${cfg.mallId}.cafe24api.com/api/v2/oauth/authorize`);
   url.searchParams.set("response_type", "code");
   url.searchParams.set("client_id", cfg.clientId);

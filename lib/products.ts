@@ -1,0 +1,39 @@
+// 상품 진열 설정 파일. 게시 완료(listing_published) 상품만 여기에 올린다.
+// 카페24 등록 뒤 cafe24ProductNo를 채우면 바로구매 링크가 살아난다.
+export type Product = {
+  slug: string;
+  name: string;
+  category: string;
+  bundle: string;
+  price: number;
+  imageUrl: string | null;
+  description: string;
+  cafe24ProductNo: number | null; // null이면 등록 준비 중
+};
+
+export const CATEGORIES = ["주방", "욕실", "청소", "육아", "생활"] as const;
+
+export const SHIPPING_FEE = 3500;
+export const FREE_SHIPPING_OVER = 50000;
+
+export const products: Product[] = [
+  {
+    slug: "shower-filter-set",
+    name: "정수 샤워기 헤드 리필 15개 1년 세트 녹물제거",
+    category: "욕실",
+    bundle: "헤드 1개 + 전용 리필 15개",
+    price: 29900,
+    imageUrl:
+      "https://onimg.onch3.co.kr/products/2025/04/25/1745559046_5K8J8Y5C7S.jpg",
+    description:
+      "샤워기 헤드 1개와 전용 리필 15개 세트입니다. 리필은 사용 환경에 따라 주기적으로 교체해 주세요.",
+    cafe24ProductNo: null,
+  },
+];
+
+export function checkoutUrl(p: Product): string | null {
+  if (!p.cafe24ProductNo) return null;
+  return `https://meesomall.co.kr/surl/O/${p.cafe24ProductNo}`;
+}
+
+export const won = (n: number) => n.toLocaleString("ko-KR") + "원";

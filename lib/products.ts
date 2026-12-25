@@ -26,8 +26,7 @@ export const products: Product[] = [
     category: "욕실",
     bundle: "헤드 1개 + 전용 리필 15개",
     price: 29900,
-    imageUrl:
-      "https://onimg.onch3.co.kr/products/2025/04/25/1745559046_5K8J8Y5C7S.jpg",
+    imageUrl: "/images/shower-set-main.jpg",
     description:
       "샤워기 헤드 1개와 전용 리필 15개 세트입니다. 리필은 사용 환경에 따라 주기적으로 교체해 주세요.",
     // 2026-12-25 카페24 등록 완료: 상품번호 36, 상품코드 P00000BK,

@@ -3,6 +3,10 @@ import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, 
 // 카페24 OAuth + 상품 읽기 전용 연결.
 // 토큰은 코드/DB/로그에 남기지 않고, Client Secret에서 파생한 키로
 // AES-256-GCM 암호화한 httpOnly 쿠키에만 보관한다 (운영자 브라우저 전용).
+// 카페24 앱(아이나미소_통합모듈)에 등록된 API 버전. 헤더가 앱 버전과
+// 다르면 400으로 거절된다 (2026-12-25 실확인: 2026-03-01 요청 거절,
+// 앱 기본값 2026-12-01). 개발자센터에서 앱 버전을 올리면 여기도 같이 올린다.
+export const CAFE24_API_VERSION = "2026-12-01";
 export const TOKEN_COOKIE = "cafe24_tokens";
 export const STATE_COOKIE = "cafe24_oauth_state";
 export const STEP_COOKIE = "cafe24_oauth_step";
@@ -144,7 +148,7 @@ export async function fetchProducts(accessToken: string) {
       headers: {
         Authorization: `Bearer ${accessToken}`,
         "Content-Type": "application/json",
-        "X-Cafe24-Api-Version": "2026-03-01",
+        "X-Cafe24-Api-Version": CAFE24_API_VERSION,
       },
       cache: "no-store",
     },
@@ -232,7 +236,7 @@ async function cafe24Admin(
     headers: {
       Authorization: `Bearer ${accessToken}`,
       "Content-Type": "application/json",
-      "X-Cafe24-Api-Version": "2026-03-01",
+      "X-Cafe24-Api-Version": CAFE24_API_VERSION,
     },
     body: body ? JSON.stringify(body) : undefined,
     cache: "no-store",

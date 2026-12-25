@@ -32,7 +32,9 @@ export default function Home() {
                 <div className="bundle">{p.bundle}</div>
                 <div>{p.name}</div>
                 <div className="price">{won(p.price)}</div>
-                {!p.cafe24ProductNo && <div>등록 준비 중</div>}
+                {!p.cafe24Selling && (
+                  <div>{p.cafe24ProductNo ? "판매 준비 중" : "등록 준비 중"}</div>
+                )}
               </div>
             </Link>
           ))}

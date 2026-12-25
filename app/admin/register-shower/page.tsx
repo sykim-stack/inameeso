@@ -46,7 +46,8 @@ export default function RegisterShowerPage() {
         <p><strong>등록 상태</strong> 진열안함 + 판매안함 (판매 개시는 등록 확인 뒤 따로)</p>
         <p style={{ color: "#6b7186" }}>
           이미 같은 상품이 있으면 새로 만들지 않고 기존 상품번호를 보여줍니다.
-          카테고리(욕실)와 배송비는 판매 개시 전에 카페24 관리자에서 확인합니다.
+          카테고리(욕실)와 배송비, 공급가(원가, 등록 시 0)는 판매 개시 전에
+          카페24 관리자에서 실제 값으로 확인·수정합니다.
         </p>
         <div className="row">
           <button className="btn" onClick={register} disabled={busy}>

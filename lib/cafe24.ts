@@ -8,25 +8,30 @@ export const STATE_COOKIE = "cafe24_oauth_state";
 export const STEP_COOKIE = "cafe24_oauth_step";
 // 카페24 공식 문서(apidocs.cafe24.com Admin API 인증 + Admin API scope 목록):
 // scope는 공백 구분이고, 등록 권한의 부분집합만 요청할 수 있다.
-// 최소 권한 사다리: 상품 읽기(1) -> +상품분류·상점 읽기(2) -> +상품 쓰기(3).
+// 최소 권한 사다리: 상품 읽기(1) -> +상품 쓰기(2, 자동 등록 핵심)
+// -> +상품분류·상점 읽기(3, 보조).
+// 순서 우회 이유: 2026-12-25 상품분류 읽기를 앱에 추가·저장·재확인한 뒤에도
+// 상품분류 포함 요청이 invalid_scope로 돌아왔다 (반영 지연인지 다른 원인인지
+// 미확인). 상품 읽기·쓰기와 상점 읽기는 원래부터 등록돼 있었으므로,
+// 막힌 보조 권한을 뒤로 미루고 자동 등록 핵심인 상품 쓰기부터 연다.
+// 상품분류 반영이 확인되면 3단계로 넓힌다.
 // 주문·게시판·앱 권한은 지금 필요 없어 요청하지 않는다 (2026-12-25 여리 승인,
-// 목표는 샤워기 세트 자동 등록). 어느 단계에서 처음 실패하는지가
-// 원인(앱 저장/반영, 특정 권한, Client ID 불일치)을 가른다.
+// 목표는 샤워기 세트 자동 등록).
 export const SCOPE_STEPS = [
   { step: 1, label: "상품 읽기만", scopes: ["mall.read_product"] },
   {
     step: 2,
-    label: "+ 상품분류·상점 읽기",
-    scopes: ["mall.read_product", "mall.read_category", "mall.read_store"],
+    label: "+ 상품 쓰기 (자동 등록 핵심)",
+    scopes: ["mall.read_product", "mall.write_product"],
   },
   {
     step: 3,
-    label: "+ 상품 쓰기 (자동 등록)",
+    label: "+ 상품분류·상점 읽기 (보조, 반영 확인 뒤)",
     scopes: [
       "mall.read_product",
+      "mall.write_product",
       "mall.read_category",
       "mall.read_store",
-      "mall.write_product",
     ],
   },
 ] as const;

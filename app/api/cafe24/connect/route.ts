@@ -14,7 +14,9 @@ export const dynamic = "force-dynamic";
 
 // 운영자가 여는 승인 시작점. 카페24 로그인/권한 동의 화면으로 보낸다.
 // invalid_scope 진단용으로 최소 권한(1단계: 상품 읽기만)부터 시작하고
-// ?step=2..3 으로 한 단계씩 넓힌다 (3단계 = 상품 쓰기, 자동 등록용). ?diag=1 이면 리다이렉트 없이
+// ?step=2..3 으로 한 단계씩 넓힌다 (2단계 = 상품 쓰기, 자동 등록 핵심.
+// 상품분류 포함 요청이 2026-12-25 invalid_scope라 보조 권한은 3단계로 미뤘다).
+// ?diag=1 이면 리다이렉트 없이
 // 요청 내용(시크릿 제외)과 단계 목록을 JSON으로 보여준다.
 export function GET(req: NextRequest) {
   const cfg = cafe24Config();

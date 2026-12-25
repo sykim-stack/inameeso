@@ -189,3 +189,172 @@ export function verifyState(state: string | null, secret: string): boolean {
   if (a.length !== b.length || !timingSafeEqual(a, b)) return false;
   return parseInt(state.slice(0, 8), 16) * 1000 > Date.now();
 }
+
+// ---- 샤워기 세트 등록 (여리 등록 확인 게이트) ----
+// 2026-12-25 콘텐츠 확인 승인 완료, 등록대기방. 등록은 진열안함+판매안함으로
+// 강제하고, 판매 개시는 여리 등록 확인 뒤 별도 단계다.
+// 카테고리(욕실)는 상품분류 읽기 권한 반영이 확인되지 않아 category_no를
+// 알 수 없으므로 붙이지 않는다. 진열안함이면 분류 없이 등록 가능하다.
+// 배송비는 상품별 필드 형식이 문서로 확정되지 않아 몰 기본 배송 설정을
+// 따르고, 안내 문구만 상세에 넣는다. 판매 개시 전 관리자에서 확인할 것.
+export const SHOWER_SET = {
+  productName: "정수 샤워기 헤드 리필 15개 1년 세트 녹물제거",
+  customProductCode: "INAMEESO-SHOWER-SET-01",
+  price: 29900,
+  imageUrl:
+    "https://onimg.onch3.co.kr/products/2025/04/25/1745559046_5K8J8Y5C7S.jpg",
+} as const;
+
+export class Cafe24ApiError extends Error {
+  status: number;
+  code: string | null;
+  constructor(status: number, code: string | null, message: string) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+function redactLong(text: string): string {
+  return text.replace(/[A-Za-z0-9_-]{24,}/g, "[가림]").slice(0, 300);
+}
+
+async function cafe24Admin(
+  accessToken: string,
+  method: "GET" | "POST",
+  path: string,
+  body?: unknown,
+): Promise<Record<string, unknown>> {
+  const cfg = cafe24Config();
+  if (!cfg) throw new Error("cafe24_not_configured");
+  const res = await fetch(`https://${cfg.mallId}.cafe24api.com/api/v2/admin${path}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+      "X-Cafe24-Api-Version": "2026-03-01",
+    },
+    body: body ? JSON.stringify(body) : undefined,
+    cache: "no-store",
+    redirect: "error",
+  });
+  const text = await res.text();
+  let data: Record<string, unknown> | null = null;
+  try {
+    data = text ? (JSON.parse(text) as Record<string, unknown>) : null;
+  } catch {
+    data = null;
+  }
+  if (!res.ok) {
+    const err = (data?.error ?? {}) as Record<string, unknown>;
+    const code = typeof err.code === "string" || typeof err.code === "number" ? String(err.code) : null;
+    const message =
+      typeof err.message === "string" ? redactLong(err.message) : `카페24 응답 ${res.status}`;
+    throw new Cafe24ApiError(res.status, code, message);
+  }
+  return data ?? {};
+}
+
+type ExistingProduct = {
+  productNo: number;
+  productCode: string | null;
+  display: string | null;
+  selling: string | null;
+};
+
+async function findExistingShowerSet(accessToken: string): Promise<ExistingProduct | null> {
+  const queries = [
+    `custom_product_code=${encodeURIComponent(SHOWER_SET.customProductCode)}`,
+    `product_name=${encodeURIComponent(SHOWER_SET.productName)}`,
+  ];
+  for (const q of queries) {
+    const data = await cafe24Admin(accessToken, "GET", `/products?shop_no=1&limit=100&${q}`);
+    const list = Array.isArray(data.products) ? (data.products as Record<string, unknown>[]) : [];
+    const hit = list.find(
+      (p) =>
+        p.custom_product_code === SHOWER_SET.customProductCode ||
+        p.product_name === SHOWER_SET.productName,
+    );
+    if (hit && typeof hit.product_no === "number") {
+      return {
+        productNo: hit.product_no,
+        productCode: typeof hit.product_code === "string" ? hit.product_code : null,
+        display: typeof hit.display === "string" ? hit.display : null,
+        selling: typeof hit.selling === "string" ? hit.selling : null,
+      };
+    }
+  }
+  return null;
+}
+
+async function uploadShowerImage(accessToken: string, productNo: number): Promise<boolean> {
+  try {
+    const img = await fetch(SHOWER_SET.imageUrl, { cache: "no-store" });
+    if (!img.ok) return false;
+    const type = img.headers.get("content-type") ?? "";
+    if (!/^image\/(jpeg|png|gif|webp)/.test(type)) return false;
+    const buf = Buffer.from(await img.arrayBuffer());
+    if (buf.length === 0 || buf.length > 5 * 1024 * 1024) return false;
+    const dataUri = `data:${type.split(";")[0]};base64,${buf.toString("base64")}`;
+    await cafe24Admin(accessToken, "POST", `/products/${productNo}/images`, {
+      shop_no: 1,
+      request: { image_upload_type: "A", detail_image: dataUri },
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export type RegisterResult = {
+  created: boolean;
+  productNo: number;
+  productCode: string | null;
+  display: string | null;
+  selling: string | null;
+  imageUploaded: boolean | null;
+};
+
+export async function registerShowerSet(accessToken: string): Promise<RegisterResult> {
+  const existing = await findExistingShowerSet(accessToken);
+  if (existing) {
+    return { created: false, ...existing, imageUploaded: null };
+  }
+  const data = await cafe24Admin(accessToken, "POST", "/products", {
+    shop_no: 1,
+    request: {
+      product_name: SHOWER_SET.productName,
+      custom_product_code: SHOWER_SET.customProductCode,
+      price: SHOWER_SET.price,
+      display: "F",
+      selling: "F",
+      product_condition: "N",
+      summary_description: "맑은하루 소형 정수 샤워기 헤드 1개 + 전용 리필 15개(3개입×5) 세트",
+      simple_description: "헤드 1개 + 전용 리필 15개",
+      description: [
+        "<h3>구성 한눈에</h3>",
+        "<p>맑은하루 소형 정수 샤워기 헤드 1개 + 전용 리필 15개(3개입 × 5) 세트입니다.</p>",
+        "<h3>리필 교체 주기</h3>",
+        "<p>리필은 사용 환경과 수질에 따라 주기적으로 교체해 주세요.</p>",
+        "<h3>전용 규격 안내</h3>",
+        "<p>이 세트의 리필은 함께 제공되는 헤드 전용 규격입니다.</p>",
+        "<h3>배송·교환 안내</h3>",
+        "<p>배송비 3,500원, 50,000원 이상 무료배송. 배송기간 3~7일 안내.</p>",
+      ].join("\n"),
+    },
+  });
+  const product = (data.product ?? {}) as Record<string, unknown>;
+  const productNo = typeof product.product_no === "number" ? product.product_no : null;
+  if (!productNo) {
+    throw new Cafe24ApiError(502, null, "등록 응답에 상품번호가 없습니다. 관리자에서 중복 여부를 확인해 주세요.");
+  }
+  const imageUploaded = await uploadShowerImage(accessToken, productNo);
+  return {
+    created: true,
+    productNo,
+    productCode: typeof product.product_code === "string" ? product.product_code : null,
+    display: typeof product.display === "string" ? product.display : "F",
+    selling: typeof product.selling === "string" ? product.selling : "F",
+    imageUploaded,
+  };
+}

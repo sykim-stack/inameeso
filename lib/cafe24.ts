@@ -201,6 +201,10 @@ export function verifyState(state: string | null, secret: string): boolean {
 // 알 수 없으므로 붙이지 않는다. 진열안함이면 분류 없이 등록 가능하다.
 // 배송비는 상품별 필드 형식이 문서로 확정되지 않아 몰 기본 배송 설정을
 // 따르고, 안내 문구만 상세에 넣는다. 판매 개시 전 관리자에서 확인할 것.
+// 금액 필드(price·supply_price 등)는 정수 문자열로 보내야 한다
+// (2026-12-25 실확인: supply_price 누락 시 422 "can only contain integers
+// and should be in strings"). 공급가(원가)는 실제 도매가를 코드에 박지
+// 않고 "0"으로 등록한다 — 판매 개시 전 관리자에서 실제 원가로 고칠 것.
 export const SHOWER_SET = {
   productName: "정수 샤워기 헤드 리필 15개 1년 세트 녹물제거",
   customProductCode: "INAMEESO-SHOWER-SET-01",
@@ -329,7 +333,8 @@ export async function registerShowerSet(accessToken: string): Promise<RegisterRe
     request: {
       product_name: SHOWER_SET.productName,
       custom_product_code: SHOWER_SET.customProductCode,
-      price: SHOWER_SET.price,
+      price: String(SHOWER_SET.price),
+      supply_price: "0",
       display: "F",
       selling: "F",
       product_condition: "N",

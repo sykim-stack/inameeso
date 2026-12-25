@@ -29,16 +29,18 @@ export const products: Product[] = [
     imageUrl: "/images/shower-set-main.jpg",
     description:
       "샤워기 헤드 1개와 전용 리필 15개 세트입니다. 리필은 사용 환경에 따라 주기적으로 교체해 주세요.",
-    // 2026-12-25 카페24 등록 완료: 상품번호 36, 상품코드 P00000BK,
-    // 진열안함+판매안함. 대표 이미지는 관리자에서 추가 필요.
+    // 2026-12-25 카페24 등록 완료: 상품번호 36, 상품코드 P00000BK.
+    // 2026-12-26 판매 개시: 진열함+판매함.
     cafe24ProductNo: 36,
-    cafe24Selling: false,
+    cafe24Selling: true,
   },
 ];
 
 export function checkoutUrl(p: Product): string | null {
   if (!p.cafe24ProductNo) return null;
-  return `https://shop.meesomall.co.kr/surl/O/${p.cafe24ProductNo}`;
+  // shop.meesomall.co.kr은 아직 SSL 오류라 카페24 기본 주소 사용.
+  // DNS 전환 후 shop.meesomall.co.kr로 되돌릴 것.
+  return `https://inameeso.cafe24.com/surl/O/${p.cafe24ProductNo}`;
 }
 
 export const won = (n: number) => n.toLocaleString("ko-KR") + "원";

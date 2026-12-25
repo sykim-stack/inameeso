@@ -1,5 +1,7 @@
 // 상품 진열 설정 파일. 게시 완료(listing_published) 상품만 여기에 올린다.
-// 카페24 등록 뒤 cafe24ProductNo를 채우면 바로구매 링크가 살아난다.
+// 카페24 등록 뒤 cafe24ProductNo를 채우면 바로구매 링크 주소가 정해지고,
+// cafe24Selling이 true가 돼야(판매 개시) 앞면에서 결제 링크가 열린다.
+// 그 전에는 "판매 준비 중"으로 표시한다 — 판매안함 상품으로 손님을 보내지 않는다.
 export type Product = {
   slug: string;
   name: string;
@@ -9,6 +11,7 @@ export type Product = {
   imageUrl: string | null;
   description: string;
   cafe24ProductNo: number | null; // null이면 등록 준비 중
+  cafe24Selling: boolean; // 카페24 판매함 여부. false면 판매 준비 중 표시, 결제 링크 닫힘
 };
 
 export const CATEGORIES = ["주방", "욕실", "청소", "육아", "생활"] as const;
@@ -27,7 +30,10 @@ export const products: Product[] = [
       "https://onimg.onch3.co.kr/products/2025/04/25/1745559046_5K8J8Y5C7S.jpg",
     description:
       "샤워기 헤드 1개와 전용 리필 15개 세트입니다. 리필은 사용 환경에 따라 주기적으로 교체해 주세요.",
-    cafe24ProductNo: null,
+    // 2026-12-25 카페24 등록 완료: 상품번호 36, 상품코드 P00000BK,
+    // 진열안함+판매안함. 대표 이미지는 관리자에서 추가 필요.
+    cafe24ProductNo: 36,
+    cafe24Selling: false,
   },
 ];
 

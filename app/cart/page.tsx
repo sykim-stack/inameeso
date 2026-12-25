@@ -34,10 +34,12 @@ export default function CartPage() {
           <div className="row">
             {lines.map(({ product }) => {
               const url = checkoutUrl(product!);
-              return url ? (
+              return url && product!.cafe24Selling ? (
                 <a key={product!.slug} className="btn" href={url}>{product!.name} 결제하기</a>
               ) : (
-                <button key={product!.slug} className="btn" disabled>{product!.name} 등록 준비 중</button>
+                <button key={product!.slug} className="btn" disabled>
+                  {product!.name} {product!.cafe24ProductNo ? "판매 준비 중" : "등록 준비 중"}
+                </button>
               );
             })}
           </div>

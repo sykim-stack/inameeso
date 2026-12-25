@@ -20,10 +20,12 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
       <p>배송비 {won(SHIPPING_FEE)} · 배송기간 3~7일</p>
       <div className="row">
         <button className="btn ghost" onClick={() => add(p.slug)}>장바구니 담기</button>
-        {url ? (
+        {url && p.cafe24Selling ? (
           <a className="btn" href={url}>바로 구매</a>
         ) : (
-          <button className="btn" disabled>등록 준비 중</button>
+          <button className="btn" disabled>
+            {p.cafe24ProductNo ? "판매 준비 중" : "등록 준비 중"}
+          </button>
         )}
         <Link className="btn ghost" href="/cart">장바구니 보기</Link>
       </div>

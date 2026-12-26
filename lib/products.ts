@@ -38,9 +38,8 @@ export const products: Product[] = [
 
 export function checkoutUrl(p: Product): string | null {
   if (!p.cafe24ProductNo) return null;
-  // shop.meesomall.co.kr은 아직 SSL 오류라 카페24 기본 주소 사용.
-  // DNS 전환 후 shop.meesomall.co.kr로 되돌릴 것.
-  return `https://inameeso.cafe24.com/surl/O/${p.cafe24ProductNo}`;
+  // DNS 전환 완료(2026-12-26): 계산대는 shop.meesomall.co.kr.
+  return `https://shop.meesomall.co.kr/surl/O/${p.cafe24ProductNo}`;
 }
 
 export const won = (n: number) => n.toLocaleString("ko-KR") + "원";

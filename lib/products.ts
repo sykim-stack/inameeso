@@ -38,9 +38,7 @@ export const products: Product[] = [
 
 export function checkoutUrl(p: Product): string | null {
   if (!p.cafe24ProductNo) return null;
-  // 임시(2026-12-26): shop.meesomall.co.kr DNS가 와일드카드에 밀려 https가 끊겨
-  // 카페24 직접 주소로 되돌림. shop 레코드 수정 후 shop.meesomall.co.kr로 복귀.
-  return `https://inameeso.cafe24.com/surl/O/${p.cafe24ProductNo}`;
+  return `https://shop.meesomall.co.kr/surl/O/${p.cafe24ProductNo}`;
 }
 
 export const won = (n: number) => n.toLocaleString("ko-KR") + "원";

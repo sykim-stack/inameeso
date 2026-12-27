@@ -367,3 +367,121 @@ export async function registerShowerSet(accessToken: string): Promise<RegisterRe
     imageUploaded,
   };
 }
+
+// ---- 베트남 집밥 5종 세트 등록 (여리 콘텐츠 확인 승인 2026-12-28) ----
+// 진열안함+판매안함으로 등록. 판매 개시·앞면 게재는 등록 확인 뒤 별도.
+// 카테고리(식품)는 상품분류 쓰기 권한이 앱에 없어 붙이지 않는다.
+// 판매 개시 전 관리자에서 카테고리·배송비·공급가(등록 시 0) 확인·수정.
+export const VIETNAM_SET = {
+  productName: "베트남 집밥 5종 세트 쌀국수 월남쌈 재료 피쉬소스 해선장 라이스페이퍼",
+  customProductCode: "INAMEESO-VIETNAM-SET-01",
+  price: 29900,
+  imageUrl: "https://meesomall.co.kr/images/vietnam-set-main.jpg",
+} as const;
+
+async function findExistingVietnamSet(accessToken: string): Promise<ExistingProduct | null> {
+  const queries = [
+    `custom_product_code=${encodeURIComponent(VIETNAM_SET.customProductCode)}`,
+    `product_name=${encodeURIComponent(VIETNAM_SET.productName)}`,
+  ];
+  for (const q of queries) {
+    const data = await cafe24Admin(accessToken, "GET", `/products?shop_no=1&limit=100&${q}`);
+    const list = Array.isArray(data.products) ? (data.products as Record<string, unknown>[]) : [];
+    const hit = list.find(
+      (p) =>
+        p.custom_product_code === VIETNAM_SET.customProductCode ||
+        p.product_name === VIETNAM_SET.productName,
+    );
+    if (hit && typeof hit.product_no === "number") {
+      return {
+        productNo: hit.product_no,
+        productCode: typeof hit.product_code === "string" ? hit.product_code : null,
+        display: typeof hit.display === "string" ? hit.display : null,
+        selling: typeof hit.selling === "string" ? hit.selling : null,
+      };
+    }
+  }
+  return null;
+}
+
+async function uploadVietnamImage(accessToken: string, productNo: number): Promise<boolean> {
+  try {
+    const img = await fetch(VIETNAM_SET.imageUrl, { cache: "no-store" });
+    if (!img.ok) return false;
+    const type = img.headers.get("content-type") ?? "";
+    if (!/^image\/(jpeg|png|gif|webp)/.test(type)) return false;
+    const buf = Buffer.from(await img.arrayBuffer());
+    if (buf.length === 0 || buf.length > 5 * 1024 * 1024) return false;
+    const dataUri = `data:${type.split(";")[0]};base64,${buf.toString("base64")}`;
+    await cafe24Admin(accessToken, "POST", `/products/${productNo}/images`, {
+      shop_no: 1,
+      request: { image_upload_type: "A", detail_image: dataUri },
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function registerVietnamSet(accessToken: string): Promise<RegisterResult> {
+  const existing = await findExistingVietnamSet(accessToken);
+  if (existing) {
+    return { created: false, ...existing, imageUploaded: null };
+  }
+  const data = await cafe24Admin(accessToken, "POST", "/products", {
+    shop_no: 1,
+    request: {
+      product_name: VIETNAM_SET.productName,
+      custom_product_code: VIETNAM_SET.customProductCode,
+      price: String(VIETNAM_SET.price),
+      supply_price: "0",
+      display: "F",
+      selling: "F",
+      product_condition: "N",
+      summary_description: "쌀국수·월남쌈 기본 재료 5종을 한 상자에 모은 베트남 가정식 재료 세트",
+      simple_description: "쌀국수면·피쉬소스·해선장·라이스페이퍼·스위트칠리 5종",
+      description: [
+        "<h3>베트남 집밥, 재료 찾는 것부터 막히죠</h3>",
+        "<p>쌀국수면은 있는데 피쉬소스가 없고, 라이스페이퍼는 있는데 찍어 먹을 소스가 없고. 이 세트는 쌀국수와 월남쌈에 필요한 기본 재료를 한 상자에 모았습니다. 따로따로 주문할 필요 없이, 도착한 날 바로 끓이고 말 수 있게요.</p>",
+        "<h3>구성품</h3>",
+        "<p><strong>쌀국수면 (몬라이스 누들 3mm 250g)</strong> — 물국수용 쌀면. 끓는 물에 삶아 육수에 말아 먹는 기본 면.</p>",
+        "<p><strong>피쉬소스 (스퀴드 700ml)</strong> — 쌀국수 국물의 간을 잡고, 월남쌈 소스의 베이스가 되는 재료. 한 병이면 여러 번 나눠 씁니다.</p>",
+        "<p><strong>해선장 (이금기 240g)</strong> — 쌀국수에 한 숟갈 풀어 먹는 진한 소스. 볶음 요리에도.</p>",
+        "<p><strong>라이스페이퍼 (몬 16cm 사각 300g)</strong> — 따뜻한 물에 적셔 채소·새우·고기를 말아 먹는 월남쌈용.</p>",
+        "<p><strong>스위트 칠리소스 (몬 295ml)</strong> — 월남쌈 찍어 먹는 달콤한 소스. 튀김·구이에도 곁들일 수 있습니다.</p>",
+        "<h3>쌀국수 기본 레시피</h3>",
+        "<p>1. 쌀국수면을 끓는 물에 삶아 찬물에 헹궈 물기를 뺀다. (삶는 시간은 제품 표시 확인)</p>",
+        "<p>2. 물에 양파·생강·고기(소고기 또는 닭)를 넣고 육수를 낸다. 시판 육수를 써도 된다.</p>",
+        "<p>3. 피쉬소스로 간을 맞춘다. 처음엔 적게 넣고 맛보며 조절.</p>",
+        "<p>4. 그릇에 면과 육수를 담고 숙주·양파·허브를 올린다. 해선장과 칠리소스는 취향껏 곁들인다.</p>",
+        "<h3>월남쌈 기본 레시피</h3>",
+        "<p>1. 채소(상추·오이·당근 등)와 새우 또는 고기를 먹기 좋게 준비한다.</p>",
+        "<p>2. 라이스페이퍼를 따뜻한 물에 살짝 적셔 도마에 편다. 오래 담그면 찢어지니 빠르게.</p>",
+        "<p>3. 재료를 올리고 양옆을 접은 뒤 단단히 만다.</p>",
+        "<p>4. 스위트 칠리소스에 찍어 먹는다. 피쉬소스에 물·설탕·레몬을 섞으면 또 다른 소스가 된다.</p>",
+        "<h3>제품 표시정보</h3>",
+        "<p>몬라이스 누들 3mm 250g · 태국 · 수입원 (주)코만푸드 · 실온 보관 · 소비기한 제품 별도표기</p>",
+        "<p>스퀴드 피시소스 700ml · 태국 · 코만푸드 · 실온 보관, 개봉 후 냉장 · 소비기한 제품 별도표기</p>",
+        "<p>이금기 해선장 240g · 중국 · 수입판매원 오뚜기 · 서늘한 곳 보관, 개봉 후 냉장 · 소비기한 제품 별도표기</p>",
+        "<p>몬 월남쌈 라이스페이퍼 16cm 사각 300g · 베트남 · 코만푸드 · 실온 보관 · 소비기한 제품 별도표기</p>",
+        "<p>몬 스위트 칠리소스 295ml · 태국 · 코만푸드 · 실온 보관, 개봉 후 냉장 · 소비기한 제품 별도표기</p>",
+        "<h3>배송 안내</h3>",
+        "<p>배송비 3,500원, 50,000원 이상 무료배송. 주문 후 3일 이내 발송 안내.</p>",
+      ].join("\n"),
+    },
+  });
+  const product = (data.product ?? {}) as Record<string, unknown>;
+  const productNo = typeof product.product_no === "number" ? product.product_no : null;
+  if (!productNo) {
+    throw new Cafe24ApiError(502, null, "등록 응답에 상품번호가 없습니다. 관리자에서 중복 여부를 확인해 주세요.");
+  }
+  const imageUploaded = await uploadVietnamImage(accessToken, productNo);
+  return {
+    created: true,
+    productNo,
+    productCode: typeof product.product_code === "string" ? product.product_code : null,
+    display: typeof product.display === "string" ? product.display : "F",
+    selling: typeof product.selling === "string" ? product.selling : "F",
+    imageUploaded,
+  };
+}

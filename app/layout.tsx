@@ -14,7 +14,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <CartProvider>
           <header className="top">
-            <Link href="/" className="brand">아이나미소</Link>
+            <Link href="/" className="brand" aria-label="아이나미소 홈"><img src="/images/logo.png" alt="Ina Meeso 아이나미소" className="brand-logo" /></Link>
             <nav>
               <Link href="/cart">장바구니</Link>
             </nav>
